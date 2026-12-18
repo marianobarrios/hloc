@@ -180,7 +180,18 @@ fn main() -> anyhow::Result<()> {
         None => Vec::new(),
     };
 
-    let repo_dirs: Vec<_> = args.repo_dirs.iter().map(|p| p.canonicalize().unwrap()).collect();
+    let repo_dirs = args
+        .repo_dirs
+        .iter()
+        .map(|p| {
+            let canonical =
+                p.canonicalize().with_context(|| format!("cannot access directory \"{}\"", p.display()))?;
+            if !canonical.is_dir() {
+                bail!("\"{}\" is not a directory", p.display());
+            }
+            Ok(canonical)
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
     for dir in &repo_dirs {
         debug!("canonicalized directory argument: {}", dir.display());
     }
